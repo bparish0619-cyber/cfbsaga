@@ -432,10 +432,130 @@
       footer { margin-top: 2.5rem; border-top: 1px solid var(--border); padding-top: 1rem; font-size: 0.75rem; color: var(--dim); }
       footer p { margin: 0; }
     </style>
+    <script>
+      /* Reveal gate (hub v4 pattern): elements start hidden ONLY when JS
+         is running, so a no-JS or failed-JS page is never blank. */
+      document.documentElement.classList.add("js");
+    </script>
+    <style>
+      /* ============================================================
+         V4 TREATMENT (2026-11-27): the Northbrand hub v4 patterns
+         adapted to this page's local tokens. Ambient gold light,
+         liquid glass on the chrome (never on data rows), blur
+         reveals, scroll progress. Shell only: refresh.py splices
+         the DATA blob elsewhere in this file and never reads CSS.
+         CHANGE-ME: glass strength is the --glass-alpha pair below.
+         ============================================================ */
+      :root {
+        --glass-alpha: 84%;          /* light: surface fill opacity */
+        --spec: rgba(255, 255, 255, 0.55);
+        --glass-shadow: 0 18px 44px rgba(20, 32, 26, 0.10);
+        --pool: rgba(201, 162, 39, 0.10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --glass-alpha: 78%;
+          --spec: rgba(255, 255, 255, 0.07);
+          --glass-shadow: 0 18px 44px rgba(0, 0, 0, 0.38);
+          --pool: rgba(201, 162, 39, 0.13);
+        }
+      }
+      /* Browser surfaces carry the design too: gold selection, thin
+         themed scrollbar, offset link underlines */
+      ::selection { background: var(--accent); color: var(--accent-ink); }
+      html { scrollbar-width: thin; scrollbar-color: var(--accent) transparent; }
+      ::-webkit-scrollbar { width: 9px; }
+      ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 99px; border: 2px solid var(--bg); }
+      a { text-underline-offset: 3px; }
+
+      /* Ambient backdrop: two blurred gold blooms drift on long loops
+         behind the page, so the glass has something real to blur.
+         Kept faint: this is a data board, not a hero page. */
+      .ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+      .ambient::before, .ambient::after {
+        content: ""; position: absolute; width: 72vmax; height: 72vmax; border-radius: 50%;
+        filter: blur(70px); opacity: 0.10; background: radial-gradient(circle, #c9a227 0%, transparent 62%);
+      }
+      .ambient::before { top: -28vmax; right: -20vmax; animation: drift-a 46s var(--ease-inout-strong) infinite alternate; }
+      .ambient::after { bottom: -30vmax; left: -22vmax; opacity: 0.08; animation: drift-b 58s var(--ease-inout-strong) infinite alternate; }
+      @media (prefers-color-scheme: dark) {
+        .ambient::before { opacity: 0.13; }
+        .ambient::after { opacity: 0.10; }
+      }
+      @keyframes drift-a { from { transform: translate(0, 0) scale(1); } to { transform: translate(-9vmax, 12vmax) scale(1.14); } }
+      @keyframes drift-b { from { transform: translate(0, 0) scale(1.1); } to { transform: translate(10vmax, -9vmax) scale(0.96); } }
+      .grain {
+        position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0.05; mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+      }
+
+      /* Scroll progress: a gold hairline that fills as you read */
+      .progress {
+        position: fixed; inset: 0 auto auto 0; height: 2px; width: 100%; z-index: 61;
+        background: linear-gradient(90deg, var(--accent), #c9a227);
+        transform-origin: 0 50%; transform: scaleX(0);
+      }
+      @supports (animation-timeline: scroll()) {
+        .progress { animation: progress-fill linear both; animation-timeline: scroll(root); }
+        @keyframes progress-fill { to { transform: scaleX(1); } }
+      }
+
+      /* Liquid glass: chrome and panels only. Data rows stay flat.
+         The fill is the surface token at --glass-alpha so the ambient
+         light tints panels faintly; --mx / --my (set by the script,
+         pointer-fine only) pool a soft gold light under the pointer. */
+      .chip, .tab, .panel-box, .table-wrap, .card, .conf-row, .credit-box, .sheet {
+        background-color: color-mix(in srgb, var(--surface) var(--glass-alpha), transparent);
+        background-image: radial-gradient(460px circle at var(--mx, 50%) var(--my, -20%), var(--pool), transparent 65%);
+        -webkit-backdrop-filter: blur(22px) saturate(1.45);
+        backdrop-filter: blur(22px) saturate(1.45);
+        border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
+        box-shadow: inset 0 1px 0 var(--spec), var(--glass-shadow);
+      }
+      /* The sheet is a reading surface over a backdrop: keep it nearer opaque */
+      .sheet { background-color: color-mix(in srgb, var(--surface) 93%, transparent); }
+      /* The ratings table gets a small inset inside its glass wrap, so
+         the first and last columns never sit flush on the border */
+      .table-wrap { padding-inline: 0.35rem; }
+      /* Active and pressed states keep their solid fills (higher
+         specificity in the base styles already wins for tabs; the seg
+         and toggle buttons are not glass targets at all) */
+
+      /* Row hover gains a sheen over the existing surface-alt wash */
+      table.ratings tbody tr { transition: background-color var(--dur-small) var(--ease-out-strong); }
+      table.ratings tbody tr:hover {
+        background-image: linear-gradient(100deg, transparent 30%, var(--pool) 50%, transparent 70%);
+      }
+      .card { transition: border-color var(--dur-small) var(--ease-out-strong); }
+      .card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+
+      /* Reveals: opacity + rise + blur, staggered at most 70ms.
+         Content is VISIBLE by default; only html.js hides pre-reveal. */
+      html.js .reveal { opacity: 0; transform: translateY(18px); filter: blur(6px); }
+      html.js .reveal.in {
+        opacity: 1; transform: none; filter: blur(0);
+        transition: opacity 640ms var(--ease-out-strong), transform 640ms var(--ease-out-strong), filter 640ms var(--ease-out-strong);
+        transition-delay: calc(var(--i, 0) * 70ms);
+      }
+      @supports (animation-timeline: view()) {
+        html.js .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+        html.js .reveal.in { animation: none; }
+        @keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        html.js .reveal { opacity: 1; transform: none; filter: none; }
+        .ambient::before, .ambient::after { animation: none; }
+      }
+    </style>
   </head>
   <body>
+    <div class="ambient" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="progress" aria-hidden="true"></div>
     <main>
-      <header>
+      <header class="reveal" style="--i:0">
         <p class="kicker">Jeff Sagarin College Football Ratings</p>
         <h1 id="edition-title">Weekly ratings, all five systems</h1>
         <p class="byline">
@@ -449,7 +569,7 @@
         </div>
       </header>
 
-      <nav class="tabs" aria-label="Sections">
+      <nav class="tabs reveal" style="--i:1" aria-label="Sections">
         <button type="button" class="tab" data-tab="ratings" aria-current="page">Ratings</button>
         <button type="button" class="tab" data-tab="predictor">Matchup Predictor</button>
         <button type="button" class="tab" data-tab="conferences">Conferences</button>
@@ -459,7 +579,7 @@
 
       <!-- Ratings -->
       <section class="panel" id="panel-ratings" aria-label="Team ratings">
-        <div class="controls">
+        <div class="controls reveal" style="--i:2">
           <div class="grow">
             <label class="field-label" for="team-search">Search teams</label>
             <input id="team-search" type="search" placeholder="Team name" autocomplete="off" />
@@ -482,7 +602,7 @@
 
         <div class="cards cards-view" id="team-cards"></div>
 
-        <div class="table-wrap table-view">
+        <div class="table-wrap table-view reveal" style="--i:3">
           <table class="ratings data" id="ratings-table">
             <thead>
               <tr>
@@ -509,7 +629,7 @@
 
       <!-- Predictor -->
       <section class="panel" id="panel-predictor" aria-label="Matchup predictor" hidden>
-        <div class="panel-box">
+        <div class="panel-box reveal">
           <div class="pred-controls">
             <div>
               <label class="field-label" for="team-a">Team A</label>
@@ -587,7 +707,7 @@
         <div class="about" id="about-blocks"></div>
       </section>
 
-      <footer>
+      <footer class="reveal">
         <p>All Contents Copyright © 2026 Jeff Sagarin. All Rights Reserved. Ratings, predictions, and method are his; this board only presents them.</p>
         <p style="margin-top:0.5rem">A <strong>Northbrand Collective</strong> project &middot; <a href="https://northbrand.net" style="color:var(--accent)">northbrand.net</a></p>
       </footer>
@@ -1275,6 +1395,62 @@
         '<div class="credit-box"><h2>Credit</h2><p>Ratings, predictions, and method by Jeff Sagarin. Source file: ' +
         '<a href="http://sagarin.com/sports/cfsend.htm" target="_blank" rel="noreferrer">sagarin.com/sports/cfsend.htm</a>' +
         '. All Contents Copyright © 2026 Jeff Sagarin. All Rights Reserved.</p></div>';
+    </script>
+    <script>
+      /* V4 chrome behaviour (hub v4 patterns): reveal observer, scroll
+         progress fallback, pointer light pool on the glass. Purely
+         presentational; it never touches DATA or the sections above. */
+      (function () {
+        "use strict";
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        /* Reveals: observer adds .in; anything unsupported reveals all */
+        var revealEls = document.querySelectorAll(".reveal");
+        if ("IntersectionObserver" in window && !reduced) {
+          var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+              if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+            });
+          }, { threshold: 0.08, rootMargin: "0px 0px -4% 0px" });
+          revealEls.forEach(function (el) { io.observe(el); });
+        } else {
+          revealEls.forEach(function (el) { el.classList.add("in"); });
+        }
+
+        /* Progress hairline: JS fallback where CSS scroll-timeline is absent */
+        if (!CSS.supports("animation-timeline: scroll()")) {
+          var bar = document.querySelector(".progress");
+          var onScroll = function () {
+            var h = document.documentElement;
+            var max = h.scrollHeight - h.clientHeight;
+            bar.style.transform = "scaleX(" + (max > 0 ? (h.scrollTop / max) : 0) + ")";
+          };
+          addEventListener("scroll", onScroll, { passive: true });
+          onScroll();
+        }
+
+        /* Light pool: pointer position becomes --mx / --my on the glass
+           element under the pointer (delegated, rAF-throttled, so the
+           dynamically rendered cards and rows get it too) */
+        if (!reduced && matchMedia("(pointer: fine)").matches) {
+          var sel = ".chip, .tab, .panel-box, .table-wrap, .card, .conf-row, .credit-box, .sheet";
+          var ticking = false, lastEv = null;
+          document.addEventListener("pointermove", function (ev) {
+            lastEv = ev;
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(function () {
+              ticking = false;
+              var el = lastEv.target && lastEv.target.closest ? lastEv.target.closest(sel) : null;
+              if (el) {
+                var r = el.getBoundingClientRect();
+                el.style.setProperty("--mx", ((lastEv.clientX - r.left) / r.width * 100).toFixed(1) + "%");
+                el.style.setProperty("--my", ((lastEv.clientY - r.top) / r.height * 100).toFixed(1) + "%");
+              }
+            });
+          }, { passive: true });
+        }
+      })();
     </script>
   </body>
 </html>
